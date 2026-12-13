@@ -428,9 +428,9 @@ dialog .btn{width:100%}
   <svg class="gear-bg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="#f5c542" stroke-width="8" stroke-dasharray="7 7"/><circle cx="32" cy="32" r="18" fill="none" stroke="#f5c542" stroke-width="2"/></svg>
   <div class="container hero-grid">
     <div>
-      <div class="badge reveal"><i></i> Безкоштовна діагностика сьогодні</div>
-      <h1 class="reveal" style="--d:.08s">Ремонт телефонів та ПК в Харкові — <span class="gold">за 30 хвилин, з гарантією</span></h1>
-      <p class="lead reveal" style="--d:.16s">Розбитий екран, «мертвий» акумулятор чи ноутбук, що гальмує? Дізнайтесь причину та точну ціну ще до початку ремонту. Не підійде — не платите за діагностику.</p>
+      <div class="badge reveal"><i></i> <span id="heroBadge">Безкоштовна діагностика сьогодні</span></div>
+      <h1 class="reveal" style="--d:.08s"><span id="heroTitle">Ремонт телефонів та ПК в Харкові —</span> <span class="gold" id="heroAccent">за 30 хвилин, з гарантією</span></h1>
+      <p class="lead reveal" style="--d:.16s" id="heroLead">Розбитий екран, «мертвий» акумулятор чи ноутбук, що гальмує? Дізнайтесь причину та точну ціну ще до початку ремонту. Не підійде — не платите за діагностику.</p>
       <form class="quick reveal" style="--d:.24s" id="quickForm" novalidate aria-label="Швидка заявка">
         <div class="prefrow">
           <div class="pref" role="radiogroup" aria-label="Як з вами зв'язатися">
@@ -676,7 +676,7 @@ dialog .btn{width:100%}
               <label><input type="radio" name="pref" value="email"><span>Email</span></label>
             </div>
           </div>
-          <div class="field"><label for="contact" data-lbl>Телефон *</label><input id="contact" class="contact-input" name="contact" type="tel" inputmode="tel" autocomplete="tel" placeholder="+380 (__) ___ __ __" required><div class="msg">Введіть коректний номер: +380 та 9 цифр</div></div>
+          <div class="field"><label for="orderContact" data-lbl>Телефон *</label><input id="orderContact" class="contact-input" name="contact" type="tel" inputmode="tel" autocomplete="tel" placeholder="+380 (__) ___ __ __" required><div class="msg">Введіть коректний номер: +380 та 9 цифр</div></div>
         </div>
         <div class="field"><label for="service">Послуга *</label>
           <select id="service" name="service" required>
@@ -692,6 +692,7 @@ dialog .btn{width:100%}
           <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path d="M30 52l14 14 27-30"/></svg>
           <h3>Дякуємо!</h3>
           <p>Зв'яжемося з вами за 15 хвилин</p>
+          <p id="ticketNum" style="font-weight:800"></p>
           <button type="button" class="btn btn-ghost" id="again">Надіслати ще одну заявку</button>
         </div>
       </form>
@@ -807,8 +808,8 @@ dialog .btn{width:100%}
     <button class="dlg-x" id="loginX" type="button" aria-label="Закрити">×</button>
     <h3 id="loginTtl">Вхід в акаунт</h3>
     <p class="sub">Відстежуйте статус ремонту та історію звернень.</p>
-    <div class="field"><label for="lEmail">Email *</label><input id="lEmail" type="email" autocomplete="email" placeholder="name@example.com"><div class="msg">Введіть коректний email</div></div>
-    <div class="field"><label for="lPass">Пароль *</label><input id="lPass" type="password" autocomplete="current-password" placeholder="Мінімум 6 символів"><div class="msg">Мінімум 6 символів</div></div>
+    <div class="field"><label for="lEmail">Логін або email *</label><input id="lEmail" type="text" autocomplete="username" placeholder="Логін або email"><div class="msg">Введіть логін</div></div>
+    <div class="field"><label for="lPass">Пароль *</label><input id="lPass" type="password" autocomplete="current-password" placeholder="Пароль"><div class="msg">Введіть пароль</div></div>
     <button class="btn btn-primary" type="submit">Увійти</button>
     <p class="micro" id="loginNote"></p>
     <p class="micro">Ще немає акаунта? <a href="#register" class="alink" id="toReg">Зареєструватися</a></p>
@@ -958,16 +959,26 @@ dialog .btn{width:100%}
   const quickC = initContact($('#quickForm'));
   const cbC    = initContact($('#cbForm'));
 
+  /* Відправка заявки на сервер (CMS). Якщо сервера немає — працює як заглушка */
+  async function sendOrder(payload){
+    try{
+      const r = await fetch('/api/orders', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+      const j = await r.json().catch(()=>({}));
+      if(!r.ok) return {error: j.error || 'Не вдалося відправити заявку. Спробуйте ще раз або зателефонуйте нам.'};
+      return j;
+    }catch(err){ console.log('Сервер недоступний, заявка (заглушка):', payload); return {}; }
+  }
+
   /* Основна форма: валідація + відправка */
   const form = $('#orderForm');
   const setErr = (el, bad)=> el.closest('.field').classList.toggle('err', bad);
-  ['name','contact','service'].forEach(id=>{
+  ['name','orderContact','service'].forEach(id=>{
     $('#'+id).addEventListener('input', ()=>setErr($('#'+id), false));
     $('#'+id).addEventListener('change', ()=>setErr($('#'+id), false));
   });
-  form.addEventListener('submit', e=>{
+  form.addEventListener('submit', async e=>{
     e.preventDefault();
-    const n=$('#name'), c=$('#contact'), s=$('#service');
+    const n=$('#name'), c=$('#orderContact'), s=$('#service');
     const bad = { n: n.value.trim().length<2, c: !mainC.valid(), s: !s.value };
     setErr(n,bad.n); setErr(c,bad.c); setErr(s,bad.s);
     if(bad.n||bad.c||bad.s){ (bad.n?n:bad.c?c:s).focus(); return; }
@@ -982,7 +993,11 @@ dialog .btn{width:100%}
          (токен краще ховати на бекенді, а не в браузері)
        Варіант 3: власний бекенд — fetch('/api/lead',{method:'POST',body:JSON.stringify(data)})
     */
-    console.log('Заявка (заглушка):', data);
+    const res = await sendOrder({name:data.name, contact:data.contact, pref:data.pref, service:data.service, problem:data.problem});
+    const note = form.querySelector('.micro');
+    if(res.error){ note.textContent = res.error; note.style.color = '#ff8f8f'; return; }
+    note.style.color = ''; note.textContent = 'Натискаючи кнопку, ви погоджуєтесь на обробку контактних даних. Ніякого спаму.';
+    $('#ticketNum').textContent = res.number ? 'Номер вашого звернення: ' + res.number : '';
     form.classList.add('done');
   });
   $('#again').addEventListener('click', ()=>{ form.reset(); mainC.reset(); form.classList.remove('done'); });
@@ -995,7 +1010,7 @@ dialog .btn{width:100%}
     q.style.borderColor='';
     const r = $('#orderForm input[name="pref"][value="'+quickC.mode()+'"]');
     r.checked = true; r.dispatchEvent(new Event('change'));
-    $('#contact').value = q.value;
+    $('#orderContact').value = q.value;
     document.getElementById('contact').scrollIntoView({behavior: reduce?'auto':'smooth', block:'center'});
     setTimeout(()=>$('#name').focus({preventScroll:true}), 600);
   });
@@ -1026,7 +1041,7 @@ dialog .btn{width:100%}
     e.preventDefault();
     if(!cbC.valid()){ cbC.input.closest('.field').classList.add('err'); cbC.input.focus(); return; }
     /* ЗАМІНИТИ: надішліть { pref: cbC.mode(), contact: cbC.input.value } на Telegram-бота / Formspree / бекенд (див. коментар вище) */
-    console.log('Зворотний зв\'язок (заглушка):', {pref: cbC.mode(), contact: cbC.input.value});
+    sendOrder({name:'Зворотний дзвінок', contact:cbC.input.value, pref:cbC.mode(), service:'other', problem:'Зворотний дзвінок (віджет на сайті)', source:'callback'});
     $('#cbDoneTxt').textContent = cbC.mode()==='phone' ? 'Зателефонуємо вам за 30 секунд.' : 'Напишемо вам на email найближчим часом.';
     cbForm.hidden = true; $('#cbDone').hidden = false;
     setTimeout(()=>{ cbForm.hidden=false; $('#cbDone').hidden=true; cbC.reset(); closePops(); }, 4500);
@@ -1052,21 +1067,29 @@ dialog .btn{width:100%}
   $('#loginBtn').addEventListener('click', ()=>{ closeMenu(); dlg.showModal(); });
   $('#loginX').addEventListener('click', ()=>dlg.close());
   dlg.addEventListener('click', e=>{ if(e.target===dlg) dlg.close(); });
-  $('#loginForm').addEventListener('submit', e=>{
+  $('#loginForm').addEventListener('submit', async e=>{
     e.preventDefault();
-    const em=$('#lEmail'), pw=$('#lPass');
-    const badE=!emailOk(em.value), badP=pw.value.length<6;
+    const em=$('#lEmail'), pw=$('#lPass'), note=$('#loginNote');
+    const badE=!em.value.trim(), badP=!pw.value;
     setErr(em,badE); setErr(pw,badP);
     if(badE||badP){ (badE?em:pw).focus(); return; }
-    /* ЗАМІНИТИ: підключіть авторизацію (Firebase Auth / Auth0 / власний бекенд) */
-    $('#loginNote').textContent = 'Особистий кабінет скоро буде доступний. Дякуємо за інтерес!';
+    note.style.color='';
+    try{
+      const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({login:em.value.trim(), password:pw.value})});
+      const j = await r.json().catch(()=>({}));
+      if(r.ok){ location.href = '/admin'; return; }
+      note.style.color='#ff8f8f';
+      note.textContent = j.error || 'Невірний логін або пароль';
+    }catch(err){
+      note.textContent = 'Особистий кабінет скоро буде доступний. Дякуємо за інтерес!';
+    }
   });
   ['lEmail','lPass'].forEach(id=>$('#'+id).addEventListener('input', ()=>setErr($('#'+id), false)));
 
   /* ===== Калькулятор вартості ===== */
   /* ЗАМІНИТИ: усі ціни (грн) — заглушки. part = вартість деталі, work = вартість роботи майстра */
   const DEV_NAME = {phone:'Смартфон', tablet:'Планшет', laptop:'Ноутбук', pc:'Комп\'ютер', headset:'Гарнітура'};
-  const PARTS = {
+  let PARTS = {
     phone:[['Екран',{part:1500,work:400}],['Акумулятор',{part:600,work:250}],['Корпус / задня кришка',{part:500,work:300}],['Роз\'єм живлення',{part:250,work:350}],['Камера',{part:600,work:250}],['Динамік / мікрофон',{part:250,work:250}]],
     tablet:[['Екран',{part:1800,work:500}],['Акумулятор',{part:700,work:300}],['Роз\'єм живлення',{part:300,work:400}],['Корпус',{part:600,work:350}]],
     laptop:[['Матриця',{part:2500,work:600}],['Клавіатура',{part:700,work:350}],['Акумулятор',{part:1500,work:250}],['SSD / HDD',{part:1200,work:300}],['Оперативна пам\'ять',{part:900,work:200}],['Система охолодження',{part:600,work:450}],['Роз\'єм живлення',{part:300,work:500}]],
@@ -1124,6 +1147,96 @@ dialog .btn{width:100%}
   });
   renderParts(); calc();
 
+  /* ===== CMS: підвантаження контенту із сервера (/api/content) ===== */
+  const safeUrl = u => /^(https?:|viber:|tel:|mailto:)/i.test(String(u||'')) ? u : '#';
+  const setText = (el,t)=>{ if(el && t!=null && String(t)!=='') el.textContent = t; };
+  function bindAcc(btn){
+    btn.addEventListener('click', ()=>{
+      const acc = btn.parentElement, open = acc.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open);
+    });
+  }
+  function applyContent(C){
+    const c = C.contacts || {};
+    if(c.phone) $$('a[href^="tel:"]').forEach(a=>a.href = 'tel:' + String(c.phone).replace(/[^\d+]/g,''));
+    if(c.phoneText){
+      $$('a.contact[href^="tel:"] b').forEach(b=>b.textContent = c.phoneText);
+      $$('.pop .alt').forEach(a=>a.textContent = 'Або зателефонуйте самі: ' + c.phoneText);
+    }
+    if(c.telegram) $$('a[href^="https://t.me"]').forEach(a=>a.href = safeUrl(c.telegram));
+    if(c.viber) $$('a[href^="viber:"]').forEach(a=>a.href = safeUrl(c.viber));
+    if(c.instagram){
+      $$('a[href*="instagram.com"]').forEach(a=>a.href = safeUrl(c.instagram));
+      const handle = String(c.instagram).replace(/\/+$/,'').split('/').pop();
+      if(handle) $$('a.contact[href*="instagram.com"] b').forEach(b=>b.textContent = '@' + handle);
+    }
+    $$('.contact').forEach(el=>{
+      const sm = $('small', el), b = $('b', el);
+      if(!sm || !b) return;
+      if(sm.textContent==='Адреса') setText(b, c.address);
+      if(sm.textContent==='Графік роботи') setText(b, c.hours);
+    });
+
+    const h = C.hero || {};
+    setText($('#heroBadge'), h.badge); setText($('#heroTitle'), h.title); setText($('#heroAccent'), h.accent); setText($('#heroLead'), h.lead);
+    if(h.image){ const im = $('.hero-visual .photo img'); if(im) im.src = h.image; }
+
+    $$('.card').forEach((card,i)=>{
+      const sv = (C.services||[])[i]; if(!sv) return;
+      setText($('h3',card), sv.title); setText($('.card-body > p',card), sv.desc);
+      if(Array.isArray(sv.items)){
+        const ul = $('.list',card); ul.innerHTML='';
+        sv.items.filter(Boolean).forEach(t=>{ const li=document.createElement('li'); li.textContent=t; ul.appendChild(li); });
+      }
+      const mb = $$('.meta b',card); setText(mb[0], sv.priceFrom); setText(mb[1], sv.term);
+      if(sv.image){ const im = $('.photo img',card); if(im) im.src = sv.image; }
+    });
+
+    (C.stats||[]).forEach((st,i)=>{
+      const el = $$('.stat')[i]; if(!el) return;
+      const cnt = $('.count',el); cnt.dataset.to = st.to; cnt.dataset.suffix = st.suffix || '';
+      setText($$('span',el).pop(), st.label);
+    });
+
+    if(Array.isArray(C.reviews)){
+      const box = $('.reviews'); box.innerHTML='';
+      C.reviews.forEach(r=>{
+        const d = document.createElement('div'); d.className='review reveal in';
+        const st = document.createElement('div'); st.className='stars'; const n = Math.max(1,Math.min(5,+r.stars||5)); st.textContent='★'.repeat(n); st.setAttribute('aria-label', n+' з 5');
+        const p = document.createElement('p'); p.textContent = r.text;
+        const w = document.createElement('div'); w.className='who';
+        const i = document.createElement('i'); i.textContent = String(r.name||'?').trim().charAt(0).toUpperCase();
+        const inner = document.createElement('div'); inner.textContent = r.name;
+        const sm = document.createElement('small'); sm.textContent = r.service||''; inner.appendChild(sm);
+        w.append(i, inner); d.append(st, p, w); box.appendChild(d);
+      });
+    }
+    if(Array.isArray(C.faq)){
+      const box = $('.faq'); box.innerHTML='';
+      C.faq.forEach(f=>{
+        const acc = document.createElement('div'); acc.className='acc reveal in';
+        const btn = document.createElement('button'); btn.setAttribute('aria-expanded','false');
+        const sp = document.createElement('span'); sp.textContent = f.q;
+        const pm = document.createElement('i'); pm.className='pm'; btn.append(sp, pm);
+        const panel = document.createElement('div'); panel.className='panel';
+        const inner = document.createElement('div'); const p = document.createElement('p'); p.textContent = f.a; inner.appendChild(p); panel.appendChild(inner);
+        acc.append(btn, panel); box.appendChild(acc); bindAcc(btn);
+      });
+    }
+
+    if(C.calc && C.calc.parts){
+      const pr = {};
+      Object.keys(C.calc.parts).forEach(d=>{
+        if(Array.isArray(C.calc.parts[d])) pr[d] = C.calc.parts[d].map(p=>[String(p.name), {part:+p.part||0, work:+p.work||0}]);
+      });
+      PARTS = Object.assign({}, PARTS, pr);
+      const fx = C.calc.fixed || {};
+      ['soft','clean'].forEach(k=>{ if(fx[k]){ WORK_FIXED[k].min = +fx[k].min||0; WORK_FIXED[k].max = +fx[k].max||0; } });
+      renderParts(); calc();
+    }
+  }
+  fetch('/api/content').then(r=>r.ok ? r.json() : null).then(C=>{ if(C) applyContent(C); }).catch(()=>{});
+
   /* ===== Реєстрація (заглушка) ===== */
   const rdlg = $('#regDlg');
   const openReg = ()=>{ if(dlg.open) dlg.close(); closeMenu(); rdlg.showModal(); };
@@ -1154,15 +1267,22 @@ dialog .btn{width:100%}
   $('#trackX').addEventListener('click', ()=>tdlg.close());
   tdlg.addEventListener('click', e=>{ if(e.target===tdlg) tdlg.close(); });
   ['tEmail','tNum'].forEach(id=>$('#'+id).addEventListener('input', ()=>setErr($('#'+id), false)));
-  $('#trackForm').addEventListener('submit', e=>{
+  $('#trackForm').addEventListener('submit', async e=>{
     e.preventDefault();
-    const em=$('#tEmail'), nm=$('#tNum');
+    const em=$('#tEmail'), nm=$('#tNum'), note=$('#trackNote');
     const badE=!emailOk(em.value), badN=nm.value.trim().length<4;
     setErr(em,badE); setErr(nm,badN);
     if(badE||badN){ (badE?em:nm).focus(); return; }
-    /* ЗАМІНИТИ: запит на бекенд — fetch('/api/ticket',{method:'POST',body:JSON.stringify({email:em.value,number:nm.value})}) і показ статусу */
-    console.log('Перевірка звернення (заглушка):', {email:em.value, number:nm.value});
-    $('#trackNote').textContent = 'Дякуємо! Статус звернення ' + nm.value.trim().toUpperCase() + ' скоро буде доступний на сайті. Наразі уточніть його за телефоном 096 44 717 44.';
+    note.style.color='';
+    try{
+      const r = await fetch('/api/track', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email:em.value.trim(), number:nm.value.trim()})});
+      const j = await r.json().catch(()=>({}));
+      if(!r.ok){ note.style.color='#ff8f8f'; note.textContent = j.error || 'Не вдалося перевірити. Спробуйте пізніше.'; return; }
+      note.style.color='var(--gold)';
+      note.textContent = 'Звернення ' + j.number + ': ' + j.statusText + (j.price ? '. Вартість: ' + j.price : '') + '. Оновлено ' + new Date(j.updatedAt).toLocaleString('uk-UA') + '.';
+    }catch(err){
+      note.textContent = 'Перевірка статусу працюватиме після запуску сайту на сервері. Телефонуйте: 096 44 717 44.';
+    }
   });
 
   /* Закриття віджетів / списків по кліку поза ними та по Esc */

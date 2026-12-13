@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Адмін-панель — gadget_master_kh</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0c'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23f5c542' stroke-width='7' stroke-dasharray='6.3 6.3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0c;--bg2:#111115;--card:#16161b;--line:rgba(245,197,66,.18);--gold:#f5c542;--yellow:#ffd400;--text:#f3f1ea;--muted:#a9a69b;--red:#ff8f8f;--grad:linear-gradient(135deg,#ffe27a 0%,#f5c542 45%,#b8860b 100%);--head:'Unbounded','Manrope',sans-serif;--body:'Manrope',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--body);background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;border-radius:8px}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--head);line-height:1.2}
+.gold{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:12px;border:0;font-weight:800;cursor:pointer;transition:transform .15s,filter .2s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:none}
+.btn-primary{background:var(--grad);color:#15110a}
+.btn-ghost{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text)}
+.btn-ghost:hover{border-color:var(--gold)}
+.btn-danger{background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);color:var(--red)}
+.btn-sm{min-height:36px;padding:0 14px;font-size:.85rem;border-radius:10px}
+input,select,textarea{width:100%;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);transition:border-color .2s,box-shadow .2s}
+textarea{min-height:90px;resize:vertical}
+select option{background:#16161b}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 4px rgba(245,197,66,.15)}
+label.f{display:block;margin-bottom:14px}
+label.f>span{display:block;font-weight:700;font-size:.82rem;margin-bottom:5px;color:var(--muted)}
+.hint{font-size:.8rem;color:var(--muted);margin-top:4px}
+
+/* Вхід */
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(800px 400px at 50% 0,rgba(245,197,66,.14),transparent 70%)}
+.login{width:min(400px,100%);padding:34px;border-radius:26px;background:var(--card);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.login h1{font-size:1.3rem;margin-bottom:6px}
+.login .sub{color:var(--muted);margin-bottom:22px;font-size:.92rem}
+.login .btn{width:100%}
+.err{color:var(--red);font-size:.88rem;margin-top:12px;min-height:1.2em}
+
+/* Каркас */
+header.top{position:sticky;top:0;z-index:50;background:rgba(10,10,12,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 20px;max-width:1400px;margin:0 auto;flex-wrap:wrap}
+.brand{font-family:var(--head);font-weight:700;font-size:1rem}
+.brand small{display:block;font-family:var(--body);font-weight:500;font-size:.7rem;color:var(--muted);letter-spacing:.08em}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid transparent;background:none;cursor:pointer;font-weight:700;color:var(--muted);transition:all .2s}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{background:rgba(245,197,66,.12);border-color:var(--line);color:var(--gold)}
+.actions{display:flex;gap:8px}
+main{max-width:1400px;margin:0 auto;padding:24px 20px 120px}
+.pane{display:none}.pane.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;margin-bottom:20px}
+.panel>h2{font-size:1.05rem;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:0 18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 18px}
+@media(max-width:800px){.grid2,.grid3{grid-template-columns:1fr}}
+
+/* Замовлення */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer;font-weight:700;font-size:.85rem;transition:all .2s}
+.chip b{font-family:var(--head);font-size:.9rem}
+.chip:hover{border-color:var(--gold)}
+.chip.on{background:var(--grad);color:#15110a;border-color:transparent}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.tools input{flex:1 1 240px}
+.tools select{flex:0 1 200px}
+.twrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+table{width:100%;border-collapse:collapse;min-width:980px}
+th,td{padding:12px 14px;text-align:left;vertical-align:top;font-size:.9rem;border-bottom:1px solid rgba(245,197,66,.1)}
+th{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:rgba(255,255,255,.02);position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(245,197,66,.04)}
+.num{font-family:var(--head);font-size:.8rem;color:var(--gold);white-space:nowrap}
+.muted{color:var(--muted);font-size:.8rem}
+.prob{max-width:260px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.st{min-height:36px;padding:0 30px 0 12px;border-radius:99px;font-weight:700;font-size:.82rem;width:auto;appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3f1ea' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px}
+.st[data-s=new]{background-color:rgba(245,197,66,.18);border-color:var(--gold)}
+.st[data-s=work]{background-color:rgba(80,160,255,.16);border-color:#5aa7ff}
+.st[data-s=parts]{background-color:rgba(255,160,60,.16);border-color:#ffa03c}
+.st[data-s=ready]{background-color:rgba(61,220,132,.16);border-color:#3ddc84}
+.st[data-s=done]{background-color:rgba(255,255,255,.06);border-color:rgba(255,255,255,.3)}
+.st[data-s=cancel]{background-color:rgba(255,107,107,.12);border-color:rgba(255,107,107,.5)}
+.row-actions{display:flex;gap:6px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+
+/* Редактори списків */
+.item{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:14px;margin-bottom:12px;background:rgba(255,255,255,.02)}
+.item .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item .head b{font-size:.85rem;color:var(--gold)}
+.prow{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;margin-bottom:8px;align-items:end}
+.prow label{font-size:.72rem;color:var(--muted);font-weight:700;display:block;margin-bottom:3px}
+@media(max-width:700px){.prow{grid-template-columns:1fr 1fr}.prow .name{grid-column:1/-1}}
+.dev{margin-bottom:22px}
+.dev h3{font-size:.95rem;margin-bottom:10px}
+.img-up{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.img-up img{width:120px;height:80px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:#222}
+.img-up .noimg{width:120px;height:80px;border-radius:12px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:.75rem;text-align:center}
+
+/* Нижня панель збереження */
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;padding:14px;transform:translateY(120%);transition:transform .3s}
+.savebar.on{transform:none}
+.savebar div{display:flex;align-items:center;gap:14px;padding:10px 12px 10px 20px;border-radius:16px;background:#1d1a10;border:1px solid var(--gold);box-shadow:0 20px 50px rgba(0,0,0,.6);font-weight:700}
+.toast{position:fixed;top:78px;right:20px;z-index:200;padding:12px 18px;border-radius:12px;background:#1d1a10;border:1px solid var(--gold);box-shadow:0 14px 40px rgba(0,0,0,.6);font-weight:700;opacity:0;transform:translateY(-8px);transition:all .3s;pointer-events:none;max-width:min(380px,90vw)}
+.toast.on{opacity:1;transform:none}
+.toast.bad{border-color:var(--red);color:var(--red)}
+
+dialog{margin:auto;width:min(620px,94vw);max-height:92vh;overflow:auto;padding:26px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.7)}
+dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(4px)}
+dialog h3{font-size:1.15rem;margin-bottom:16px}
+.dlg-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+@media(max-width:560px){main{padding:16px 12px 120px}.bar{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== Вхід ===== -->
+<div class="login-wrap" id="loginView" hidden>
+  <form class="login" id="loginForm">
+    <h1><span class="gold">gadget_master_kh</span><br>Адмін-панель</h1>
+    <p class="sub">Увійдіть, щоб керувати сайтом і замовленнями.</p>
+    <label class="f"><span>Логін</span><input id="lLogin" autocomplete="username" value="Admin" required></label>
+    <label class="f"><span>Пароль</span><input id="lPass" type="password" autocomplete="current-password" required></label>
+    <button class="btn btn-primary" type="submit">Увійти</button>
+    <p class="err" id="lErr" role="alert"></p>
+    <p class="hint"><a href="/" style="color:var(--gold)">← На сайт</a></p>
+  </form>
+</div>
+
+<!-- ===== Панель ===== -->
+<div id="appView" hidden>
+  <header class="top">
+    <div class="bar">
+      <div class="brand">gadget_master_kh<small>АДМІН-ПАНЕЛЬ</small></div>
+      <nav class="tabs" role="tablist" aria-label="Розділи">
+        <button class="tab" role="tab" data-tab="orders" aria-selected="true">Замовлення</button>
+        <button class="tab" role="tab" data-tab="texts" aria-selected="false">Тексти й контакти</button>
+        <button class="tab" role="tab" data-tab="services" aria-selected="false">Послуги</button>
+        <button class="tab" role="tab" data-tab="calc" aria-selected="false">Калькулятор</button>
+        <button class="tab" role="tab" data-tab="reviews" aria-selected="false">Відгуки та FAQ</button>
+        <button class="tab" role="tab" data-tab="security" aria-selected="false">Безпека</button>
+      </nav>
+      <div class="actions">
+        <a class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener">Відкрити сайт</a>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Вийти</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Замовлення -->
+    <section class="pane on" id="pane-orders">
+      <div class="chips" id="statChips"></div>
+      <div class="tools">
+        <input id="q" type="search" placeholder="Пошук: номер, ім'я, контакт, опис…" aria-label="Пошук замовлень">
+        <select id="fStatus" aria-label="Фільтр за статусом"><option value="">Усі статуси</option></select>
+        <button class="btn btn-primary" id="addOrder" type="button">+ Додати замовлення</button>
+        <button class="btn btn-ghost" id="csvBtn" type="button">Експорт CSV</button>
+      </div>
+      <div class="twrap">
+        <table>
+          <thead><tr><th>№</th><th>Дата</th><th>Клієнт</th><th>Контакт</th><th>Послуга / пристрій</th><th>Проблема</th><th>Вартість</th><th>Статус</th><th></th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+        <div class="empty" id="ordersEmpty" hidden>Замовлень поки немає.</div>
+      </div>
+      <p class="hint" style="margin-top:10px">Статус змінюється одразу після вибору. Замовлення з сайту та віджета «Зворотний дзвінок» з'являються тут автоматично (список оновлюється кожні 30 с).</p>
+    </section>
+
+    <!-- Тексти й контакти -->
+    <section class="pane" id="pane-texts">
+      <div class="panel"><h2>Контакти</h2>
+        <div class="grid2">
+          <label class="f"><span>Телефон для набору (формат +380…)</span><input data-p="contacts.phone"></label>
+          <label class="f"><span>Телефон для показу на сайті</span><input data-p="contacts.phoneText"></label>
+          <label class="f"><span>Посилання Telegram</span><input data-p="contacts.telegram"></label>
+          <label class="f"><span>Посилання Viber</span><input data-p="contacts.viber"></label>
+          <label class="f"><span>Посилання Instagram</span><input data-p="contacts.instagram"></label>
+          <label class="f"><span>Графік роботи</span><input data-p="contacts.hours"></label>
+        </div>
+        <label class="f"><span>Адреса</span><input data-p="contacts.address"></label>
+      </div>
+      <div class="panel"><h2>Головний екран</h2>
+        <label class="f"><span>Плашка зверху</span><input data-p="hero.badge"></label>
+        <div class="grid2">
+          <label class="f"><span>Заголовок (звичайний текст)</span><input data-p="hero.title"></label>
+          <label class="f"><span>Заголовок (золотий акцент)</span><input data-p="hero.accent"></label>
+        </div>
+        <label class="f"><span>Підзаголовок</span><textarea data-p="hero.lead"></textarea></label>
+        <div id="heroImg"></div>
+      </div>
+      <div class="panel"><h2>Лічильники «Чому обирають нас»</h2><div id="statsEd"></div></div>
+    </section>
+
+    <!-- Послуги -->
+    <section class="pane" id="pane-services"><div id="servicesEd"></div></section>
+
+    <!-- Калькулятор -->
+    <section class="pane" id="pane-calc">
+      <div class="panel"><h2>Фіксовані послуги (діапазон, грн)</h2>
+        <div class="grid2">
+          <div><b style="font-size:.9rem">Прошивка / ПЗ / розблокування</b>
+            <div class="grid2" style="margin-top:8px"><label class="f"><span>Від</span><input type="number" min="0" data-p="calc.fixed.soft.min" data-num></label><label class="f"><span>До</span><input type="number" min="0" data-p="calc.fixed.soft.max" data-num></label></div></div>
+          <div><b style="font-size:.9rem">Чистка / профілактика</b>
+            <div class="grid2" style="margin-top:8px"><label class="f"><span>Від</span><input type="number" min="0" data-p="calc.fixed.clean.min" data-num></label><label class="f"><span>До</span><input type="number" min="0" data-p="calc.fixed.clean.max" data-num></label></div></div>
+        </div>
+      </div>
+      <div class="panel"><h2>Деталі та ціни за пристроями</h2>
+        <p class="hint" style="margin-bottom:14px">«Деталь» — вартість запчастини, «Робота» — вартість роботи майстра. Клієнт бачить діапазон: від суми до +35%.</p>
+        <div id="calcEd"></div></div>
+    </section>
+
+    <!-- Відгуки і FAQ -->
+    <section class="pane" id="pane-reviews">
+      <div class="panel"><h2>Відгуки</h2><div id="revEd"></div><button class="btn btn-ghost" type="button" id="addRev">+ Додати відгук</button></div>
+      <div class="panel"><h2>Часті запитання</h2><div id="faqEd"></div><button class="btn btn-ghost" type="button" id="addFaq">+ Додати запитання</button></div>
+    </section>
+
+    <!-- Безпека -->
+    <section class="pane" id="pane-security">
+      <form class="panel" id="pwForm" style="max-width:480px"><h2>Зміна пароля</h2>
+        <label class="f"><span>Поточний пароль</span><input type="password" id="pwCur" autocomplete="current-password" required></label>
+        <label class="f"><span>Новий пароль (мінімум 8 символів)</span><input type="password" id="pwNew" autocomplete="new-password" minlength="8" required></label>
+        <label class="f"><span>Повторіть новий пароль</span><input type="password" id="pwNew2" autocomplete="new-password" required></label>
+        <button class="btn btn-primary" type="submit">Змінити пароль</button>
+        <p class="err" id="pwErr" role="alert"></p>
+      </form>
+    </section>
+  </main>
+
+  <div class="savebar" id="savebar"><div><span>Є незбережені зміни</span><button class="btn btn-ghost btn-sm" id="discard" type="button">Скасувати</button><button class="btn btn-primary" id="saveBtn" type="button">Зберегти на сайті</button></div></div>
+</div>
+
+<!-- Діалог замовлення -->
+<dialog id="ordDlg" aria-labelledby="ordTtl">
+  <form id="ordForm">
+    <h3 id="ordTtl">Замовлення</h3>
+    <div class="grid2">
+      <label class="f"><span>Ім'я клієнта *</span><input id="oName" required maxlength="100"></label>
+      <label class="f"><span>Контакт (телефон або email)</span><input id="oContact" maxlength="120"></label>
+      <label class="f"><span>Як зв'язатися</span><select id="oPref"><option value="phone">Телефон</option><option value="email">Email</option></select></label>
+      <label class="f"><span>Email клієнта (для «Мої звернення»)</span><input id="oEmail" type="email" maxlength="120"></label>
+      <label class="f"><span>Послуга</span><select id="oService"><option value="phone">Телефон / планшет</option><option value="pc">ПК / ноутбук</option><option value="other">Інше</option></select></label>
+      <label class="f"><span>Пристрій (модель)</span><input id="oDevice" maxlength="120" placeholder="iPhone 11 Pro"></label>
+      <label class="f"><span>Вартість</span><input id="oPrice" maxlength="40" placeholder="1500 грн"></label>
+      <label class="f"><span>Статус</span><select id="oStatus"></select></label>
+    </div>
+    <label class="f"><span>Опис проблеми</span><textarea id="oProblem" maxlength="1500"></textarea></label>
+    <label class="f"><span>Внутрішні нотатки (клієнт не бачить)</span><textarea id="oNotes" maxlength="2000"></textarea></label>
+    <p class="err" id="oErr" role="alert"></p>
+    <div class="dlg-foot">
+      <button class="btn btn-ghost" type="button" id="oCancel">Закрити</button>
+      <button class="btn btn-primary" type="submit">Зберегти</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+const $=(s,c=document)=>c.querySelector(s), $$=(s,c=document)=>[...c.querySelectorAll(s)];
+const SERV={phone:'Телефон / планшет',pc:'ПК / ноутбук',other:'Інше'};
+const DEV={phone:'Смартфон',tablet:'Планшет',laptop:'Ноутбук',pc:'Комп\'ютер (ПК)',headset:'Гарнітура / навушники'};
+let C=null, ORDERS=[], STATUSES={}, dirty=false, filterStatus='';
+
+/* ---------- Допоміжні ---------- */
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}kids.flat().forEach(c=>c!=null&&e.append(c.nodeType?c:document.createTextNode(c)));return e}
+let toastT;function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.className='toast on'+(bad?' bad':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='toast',3200)}
+async function api(url,method='GET',body){
+  const r=await fetch(url,{method,credentials:'same-origin',headers:body!==undefined?{'Content-Type':'application/json'}:(method==='GET'?{}:{'Content-Type':'application/json'}),body:body!==undefined?JSON.stringify(body):(method==='GET'?undefined:'{}')});
+  let j={};try{j=await r.json()}catch{}
+  if(r.status===401&&!url.endsWith('/login')){showLogin();throw new Error('Потрібен вхід')}
+  if(!r.ok)throw new Error(j.error||('Помилка '+r.status));
+  return j;
+}
+const getP=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+function setP(o,p,v){const ks=p.split('.');const last=ks.pop();let c=o;for(const k of ks){if(typeof c[k]!=='object'||c[k]===null)c[k]={};c=c[k]}c[last]=v}
+function markDirty(){dirty=true;$('#savebar').classList.add('on')}
+function clean(){dirty=false;$('#savebar').classList.remove('on')}
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+/* ---------- Вхід / вихід ---------- */
+function showLogin(){$('#appView').hidden=true;$('#loginView').hidden=false;$('#lPass').value='';setTimeout(()=>$('#lPass').focus(),50)}
+async function showApp(){
+  const me=await api('/api/admin/me');STATUSES=me.statuses;
+  $('#loginView').hidden=true;$('#appView').hidden=false;
+  const fs=$('#fStatus');fs.innerHTML='<option value="">Усі статуси</option>';
+  const os=$('#oStatus');os.innerHTML='';
+  Object.entries(STATUSES).forEach(([k,v])=>{fs.append(el('option',{value:k,text:v}));os.append(el('option',{value:k,text:v}))});
+  await Promise.all([loadContent(),loadOrders()]);
+}
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('#lErr').textContent='';
+  try{await api('/api/login','POST',{login:$('#lLogin').value,password:$('#lPass').value});await showApp()}
+  catch(err){$('#lErr').textContent=err.message}
+});
+$('#logoutBtn').addEventListener('click',async()=>{if(dirty&&!confirm('Є незбережені зміни. Вийти?'))return;try{await api('/api/logout','POST',{})}catch{}clean();showLogin()});
+
+/* ---------- Вкладки ---------- */
+$$('.tab').forEach(t=>t.addEventListener('click',()=>{
+  $$('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));
+  $$('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+t.dataset.tab));
+}));
+
+/* ================= ЗАМОВЛЕННЯ ================= */
+async function loadOrders(){const j=await api('/api/admin/orders');ORDERS=j.orders;STATUSES=j.statuses;renderOrders()}
+function renderOrders(){
+  const q=$('#q').value.trim().toLowerCase();
+  const counts={};ORDERS.forEach(o=>counts[o.status]=(counts[o.status]||0)+1);
+  const chips=$('#statChips');chips.innerHTML='';
+  chips.append(el('button',{class:'chip'+(filterStatus===''?' on':''),type:'button',onclick:()=>{filterStatus='';$('#fStatus').value='';renderOrders()}},'Усі ',el('b',{text:ORDERS.length})));
+  Object.entries(STATUSES).forEach(([k,v])=>chips.append(el('button',{class:'chip'+(filterStatus===k?' on':''),type:'button',onclick:()=>{filterStatus=k;$('#fStatus').value=k;renderOrders()}},v+' ',el('b',{text:counts[k]||0}))));
+  const list=ORDERS.filter(o=>(!filterStatus||o.status===filterStatus)&&(!q||[o.number,o.name,o.contact,o.email,o.problem,o.device,o.notes].join(' ').toLowerCase().includes(q)));
+  const tb=$('#ordersBody');tb.innerHTML='';
+  $('#ordersEmpty').hidden=list.length>0;
+  list.forEach(o=>{
+    const sel=el('select',{class:'st','data-s':o.status,'aria-label':'Статус '+o.number});
+    Object.entries(STATUSES).forEach(([k,v])=>{const op=el('option',{value:k,text:v});if(k===o.status)op.selected=true;sel.append(op)});
+    sel.addEventListener('change',async()=>{try{const r=await api('/api/admin/orders/'+o.id,'PUT',{status:sel.value});Object.assign(o,r.order);toast('Статус змінено: '+STATUSES[o.status]);renderOrders()}catch(err){toast(err.message,true);renderOrders()}});
+    tb.append(el('tr',{},
+      el('td',{},el('span',{class:'num',text:o.number}),o.source==='callback'?el('div',{class:'muted',text:'дзвінок'}):null),
+      el('td',{},new Date(o.createdAt).toLocaleDateString('uk-UA'),el('div',{class:'muted',text:new Date(o.createdAt).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})})),
+      el('td',{text:o.name}),
+      el('td',{},o.contact,el('div',{class:'muted',text:o.pref==='email'?'email':'телефон'})),
+      el('td',{},SERV[o.service]||'—',o.device?el('div',{class:'muted',text:o.device}):null),
+      el('td',{},el('div',{class:'prob',title:o.problem,text:o.problem||'—'}),o.notes?el('div',{class:'muted',text:'📝 '+o.notes.slice(0,60)}):null),
+      el('td',{text:o.price||'—'}),
+      el('td',{},sel),
+      el('td',{},el('div',{class:'row-actions'},
+        el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>openOrder(o)},'Редагувати'),
+        el('button',{class:'btn btn-danger btn-sm',type:'button','aria-label':'Видалити '+o.number,onclick:()=>delOrder(o)},'✕')))
+    ));
+  });
+}
+$('#q').addEventListener('input',renderOrders);
+$('#fStatus').addEventListener('change',e=>{filterStatus=e.target.value;renderOrders()});
+let editing=null;
+function openOrder(o){
+  editing=o;$('#ordTtl').textContent=o?('Замовлення '+o.number):'Нове замовлення';$('#oErr').textContent='';
+  const d=o||{name:'',contact:'',pref:'phone',email:'',service:'phone',device:'',problem:'',price:'',notes:'',status:'new'};
+  $('#oName').value=d.name;$('#oContact').value=d.contact;$('#oPref').value=d.pref;$('#oEmail').value=d.email||'';$('#oService').value=d.service;
+  $('#oDevice').value=d.device||'';$('#oPrice').value=d.price||'';$('#oStatus').value=d.status;$('#oProblem').value=d.problem||'';$('#oNotes').value=d.notes||'';
+  $('#ordDlg').showModal();
+}
+$('#addOrder').addEventListener('click',()=>openOrder(null));
+$('#oCancel').addEventListener('click',()=>$('#ordDlg').close());
+$('#ordForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('#oErr').textContent='';
+  const body={name:$('#oName').value,contact:$('#oContact').value,pref:$('#oPref').value,email:$('#oEmail').value,service:$('#oService').value,device:$('#oDevice').value,price:$('#oPrice').value,status:$('#oStatus').value,problem:$('#oProblem').value,notes:$('#oNotes').value};
+  try{
+    if(editing){const r=await api('/api/admin/orders/'+editing.id,'PUT',body);Object.assign(editing,r.order)}
+    else{const r=await api('/api/admin/orders','POST',body);ORDERS.unshift(r.order)}
+    $('#ordDlg').close();renderOrders();toast('Збережено');
+  }catch(err){$('#oErr').textContent=err.message}
+});
+async function delOrder(o){
+  if(!confirm('Видалити замовлення '+o.number+' ('+o.name+')? Це незворотно.'))return;
+  try{await api('/api/admin/orders/'+o.id,'DELETE');ORDERS=ORDERS.filter(x=>x!==o);renderOrders();toast('Видалено')}catch(err){toast(err.message,true)}
+}
+$('#csvBtn').addEventListener('click',()=>{
+  const cell=v=>{v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Номер','Дата','Ім\'я','Контакт','Email','Послуга','Пристрій','Проблема','Вартість','Статус','Нотатки']];
+  ORDERS.forEach(o=>rows.push([o.number,new Date(o.createdAt).toLocaleString('uk-UA'),o.name,o.contact,o.email,SERV[o.service],o.device,o.problem,o.price,STATUSES[o.status],o.notes]));
+  const blob=new Blob(['﻿'+rows.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=el('a',{href:URL.createObjectURL(blob),download:'zamovlennya-'+new Date().toISOString().slice(0,10)+'.csv'});document.body.append(a);a.click();a.remove();
+});
+setInterval(()=>{if(!$('#appView').hidden&&!$('#ordDlg').open&&document.visibilityState==='visible'){loadOrders().catch(()=>{})}},30000);
+
+/* ================= КОНТЕНТ (CMS) ================= */
+async function loadContent(){C=await api('/api/admin/content');renderContent();clean()}
+function bindInputs(root){
+  $$('[data-p]',root).forEach(i=>{
+    const v=getP(C,i.dataset.p);i.value=v==null?'':v;
+    i.oninput=()=>{setP(C,i.dataset.p,i.hasAttribute('data-num')?(+i.value||0):i.value);markDirty()};
+  });
+}
+function field(label,get,set,opts={}){
+  const inp=el(opts.area?'textarea':'input',{});
+  if(opts.type)inp.type=opts.type;if(opts.ph)inp.placeholder=opts.ph;if(opts.min!=null)inp.min=opts.min;
+  inp.value=get()==null?'':get();
+  inp.addEventListener('input',()=>{set(opts.type==='number'?(+inp.value||0):inp.value);markDirty()});
+  return el('label',{class:'f'},el('span',{text:label}),inp,opts.hint?el('div',{class:'hint',text:opts.hint}):null);
+}
+function imgUploader(label,get,set){
+  const box=el('div',{});
+  const draw=()=>{
+    box.innerHTML='';
+    const cur=get();
+    const prev=cur?el('img',{src:cur,alt:''}):el('div',{class:'noimg',text:'стандартне фото'});
+    const file=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:true});
+    file.addEventListener('change',async()=>{
+      const f=file.files[0];if(!f)return;
+      if(f.size>6*1024*1024){toast('Файл більший за 6 МБ',true);return}
+      const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+      try{const j=await api('/api/admin/upload','POST',{data});set(j.url);markDirty();draw();toast('Фото завантажено. Натисніть «Зберегти на сайті».')}catch(err){toast(err.message,true)}
+    });
+    box.append(el('span',{style:'display:block;font-weight:700;font-size:.82rem;margin-bottom:6px;color:var(--muted)',text:label}),
+      el('div',{class:'img-up'},prev,el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>file.click()},'Завантажити фото'),
+        cur?el('button',{class:'btn btn-danger btn-sm',type:'button',onclick:()=>{set('');markDirty();draw()}},'Повернути стандартне'):null,file));
+  };
+  draw();return box;
+}
+function renderContent(){
+  bindInputs($('#pane-texts'));bindInputs($('#pane-calc'));
+  const hi=$('#heroImg');hi.innerHTML='';hi.append(imgUploader('Фото на головному екрані',()=>C.hero.image,v=>C.hero.image=v));
+
+  const st=$('#statsEd');st.innerHTML='';
+  C.stats.forEach((s,i)=>st.append(el('div',{class:'grid3',style:'align-items:end'},
+    field('Число',()=>s.to,v=>s.to=v,{type:'number',min:0}),field('Після числа (+, %, хв…)',()=>s.suffix,v=>s.suffix=v),field('Підпис',()=>s.label,v=>s.label=v))));
+
+  const sv=$('#servicesEd');sv.innerHTML='';
+  C.services.forEach((s,i)=>{
+    const itemsTa=field('Пункти списку (кожен з нового рядка)',()=>(s.items||[]).join('\n'),v=>s.items=v.split('\n').map(x=>x.trim()).filter(Boolean),{area:true});
+    sv.append(el('div',{class:'panel'},el('h2',{text:'Послуга '+(i+1)+(i===0?' — телефони':' — ПК та ноутбуки')}),
+      el('div',{class:'grid2'},field('Назва',()=>s.title,v=>s.title=v),field('Орієнтовна ціна («від»)',()=>s.priceFrom,v=>s.priceFrom=v),field('Термін',()=>s.term,v=>s.term=v)),
+      field('Опис',()=>s.desc,v=>s.desc=v,{area:true}),itemsTa,imgUploader('Фото послуги',()=>s.image,v=>s.image=v)));
+  });
+
+  const ce=$('#calcEd');ce.innerHTML='';
+  Object.keys(DEV).forEach(d=>{
+    C.calc.parts[d]=C.calc.parts[d]||[];
+    const wrap=el('div',{class:'dev'},el('h3',{text:DEV[d]}));
+    const rows=el('div',{});
+    const draw=()=>{
+      rows.innerHTML='';
+      C.calc.parts[d].forEach((p,i)=>rows.append(el('div',{class:'prow'},
+        el('div',{class:'name'},el('label',{text:'Деталь'}),Object.assign(el('input',{value:p.name}),{oninput:e=>{p.name=e.target.value;markDirty()}})),
+        el('div',{},el('label',{text:'Деталь, грн'}),Object.assign(el('input',{type:'number',min:0,value:p.part}),{oninput:e=>{p.part=+e.target.value||0;markDirty()}})),
+        el('div',{},el('label',{text:'Робота, грн'}),Object.assign(el('input',{type:'number',min:0,value:p.work}),{oninput:e=>{p.work=+e.target.value||0;markDirty()}})),
+        el('button',{class:'btn btn-danger btn-sm',type:'button','aria-label':'Видалити деталь',onclick:()=>{C.calc.parts[d].splice(i,1);markDirty();draw()}},'✕'))));
+    };
+    draw();
+    wrap.append(rows,el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>{C.calc.parts[d].push({name:'Нова деталь',part:0,work:0});markDirty();draw()}},'+ Додати деталь'));
+    ce.append(wrap);
+  });
+  drawReviews();drawFaq();
+}
+function drawReviews(){
+  const box=$('#revEd');box.innerHTML='';
+  C.reviews.forEach((r,i)=>box.append(el('div',{class:'item'},
+    el('div',{class:'head'},el('b',{text:'Відгук '+(i+1)}),el('button',{class:'btn btn-danger btn-sm',type:'button',onclick:()=>{if(confirm('Видалити відгук?')){C.reviews.splice(i,1);markDirty();drawReviews()}}},'Видалити')),
+    el('div',{class:'grid3'},field('Ім\'я',()=>r.name,v=>r.name=v),field('Послуга',()=>r.service,v=>r.service=v),field('Зірки (1–5)',()=>r.stars,v=>r.stars=Math.max(1,Math.min(5,v||5)),{type:'number',min:1})),
+    field('Текст відгуку',()=>r.text,v=>r.text=v,{area:true}))));
+}
+function drawFaq(){
+  const box=$('#faqEd');box.innerHTML='';
+  C.faq.forEach((f,i)=>box.append(el('div',{class:'item'},
+    el('div',{class:'head'},el('b',{text:'Запитання '+(i+1)}),el('button',{class:'btn btn-danger btn-sm',type:'button',onclick:()=>{if(confirm('Видалити запитання?')){C.faq.splice(i,1);markDirty();drawFaq()}}},'Видалити')),
+    field('Запитання',()=>f.q,v=>f.q=v),field('Відповідь',()=>f.a,v=>f.a=v,{area:true}))));
+}
+$('#addRev').addEventListener('click',()=>{C.reviews.push({name:'',service:'',stars:5,text:''});markDirty();drawReviews()});
+$('#addFaq').addEventListener('click',()=>{C.faq.push({q:'',a:''});markDirty();drawFaq()});
+$('#saveBtn').addEventListener('click',async()=>{
+  try{await api('/api/admin/content','PUT',C);clean();toast('Збережено — зміни вже на сайті')}catch(err){toast(err.message,true)}
+});
+$('#discard').addEventListener('click',async()=>{if(confirm('Скасувати всі незбережені зміни?')){await loadContent()}});
+
+/* ---------- Пароль ---------- */
+$('#pwForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('#pwErr').textContent='';
+  if($('#pwNew').value!==$('#pwNew2').value){$('#pwErr').textContent='Нові паролі не збігаються';return}
+  try{await api('/api/admin/password','POST',{current:$('#pwCur').value,next:$('#pwNew').value});e.target.reset();toast('Пароль змінено')}
+  catch(err){$('#pwErr').textContent=err.message}
+});
+
+/* ---------- Старт ---------- */
+api('/api/admin/me').then(()=>showApp()).catch(()=>showLogin());
+})();
+</script>
+</body>
+</html>
